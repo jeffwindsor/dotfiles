@@ -23,6 +23,7 @@ Stow symlinks files from this repo into `$HOME`, so the repo is version controll
 * Folder contents mirror `$HOME`: `rg/.config/ripgrep/ripgreprc` links to `~/.config/ripgrep/ripgreprc`.
 * Packages can share a target folder. Aliases and functions from many packages land in `~/.config/zsh/user-modules/`.
 * Folders named after a host (e.g. `Midnight`, `WKMZTAFD6544`) hold per-machine overrides such as the `Brewfile`. They are linked when the name matches the machine's short hostname (`scutil --get LocalHostName` on macOS, otherwise zsh's `$HOST` up to the first dot), case-insensitive. `sync-dots` warns when no host folder matches. On Linux, give each machine a unique name with `hostnamectl set-hostname <name>`.
+* Stow links a whole folder when the target folder doesn't exist yet (folding), so files a program later writes there land in this repo. For a program that keeps runtime data next to its config (e.g. `~/.claude`), add an empty `.stow-no-folding` file to the package root: `sync-dots` then creates real folders and links each file individually. The marker itself is never linked into `$HOME`. The check is `_stow-package` in `stow/.config/zsh/user-modules/stow.zsh`.
 
 ## Notes
 

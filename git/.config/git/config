@@ -3,6 +3,7 @@
 
 [core]
   excludesFile = ~/.config/git/ignore
+	hooksPath = /Users/jefwinds/.claude/hooks/git
 
 [diff]
   colorMoved = default

@@ -1,0 +1,23 @@
+#!/bin/sh
+# Global git hook dispatcher (core.hooksPath points at this directory).
+# Every hook name here is a symlink to this file; see link-hooks.sh.
+#  - Refuses pushes made from inside Claude Code (CLAUDECODE=1).
+#  - Otherwise runs the repo's own hook of the same name, so repo-local
+#    hooks (e.g. beads) keep working despite the global hooksPath.
+
+hook_name=$(basename "$0")
+
+if [ "$hook_name" = "pre-push" ] && [ "${CLAUDECODE:-}" = "1" ]; then
+  echo "pre-push: refused. Pushes from Claude Code are blocked; push from your own terminal." >&2
+  exit 1
+fi
+
+# While a repo is still being created (git init), rev-parse fails and there
+# can be no repo-local hook yet, so there is nothing to forward to.
+git_dir=$(git rev-parse --git-common-dir 2>/dev/null) || exit 0
+
+repo_hook="$git_dir/hooks/$hook_name"
+if [ -x "$repo_hook" ]; then
+  exec "$repo_hook" "$@"
+fi
+exit 0

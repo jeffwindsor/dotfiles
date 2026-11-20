@@ -1,6 +1,15 @@
 #!/usr/bin/env zsh
 # stow.zsh - GNU Stow dotfiles management
 
+# Stow or unstow one package. A .stow-no-folding marker in the package root
+# links files only, never whole folders, for programs that mix config with runtime data.
+_stow-package() {
+  local action="$1" source="$2" target="$3" package="$4"
+  local opts=(--ignore='\.stow-no-folding')
+  [[ -e "$source/$package/.stow-no-folding" ]] && opts+=(--no-folding)
+  stow "$action" "${opts[@]}" --dir "$source" --target "$target" "$package"
+}
+
 sync-dots() {
     # verify stow
     if ! command -v stow &> /dev/null; then
@@ -38,17 +47,17 @@ sync-dots() {
       local package="${dir_name:l}"  # Lowercase for comparisons only
       if command -v "$package" &> /dev/null; then
         # command installed: add/replace
-        stow -S --dir "$source" --target "$target" "$dir_name"
+        _stow-package -S "$source" "$target" "$dir_name"
         installed+=("$package")
 
       elif  [[ "$package" == "${machine_name:l}" ]]; then
         # machine name matches: add/replace
-        stow -S --dir "$source" --target "$target" "$dir_name"
+        _stow-package -S "$source" "$target" "$dir_name"
         machine_matched=1
 
       else
         # otherwise: remove
-        stow -D --dir "$source" --target "$target" "$dir_name"
+        _stow-package -D "$source" "$target" "$dir_name"
         # removed+=("$package")
 
       fi
@@ -67,7 +76,10 @@ manual-sync-dots() {
 
   [[ -d "$source" ]] || { echo "Error: Source dir '$source' not found"; return 1; }
 
-  stow -S --dir "$source" --target "$target" "$@"
+  local package
+  for package in "$@"; do
+    _stow-package -S "$source" "$target" "$package"
+  done
   print_info "$* -> synced"
 }
 

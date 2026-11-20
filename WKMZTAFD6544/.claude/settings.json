@@ -1,0 +1,128 @@
+{
+  "apiKeyHelper": "security find-generic-password -a \"$USER\" -s anthropic-api-key -w",
+  "env": {
+    "ANTHROPIC_BASE_URL": "https://litellm-proxy.lab.cj.com",
+    "ANTHROPIC_DEFAULT_OPUS_MODEL": "claude-opus-5-5",
+    "ANTHROPIC_DEFAULT_SONNET_MODEL": "claude-sonnet-5-5",
+    "ANTHROPIC_DEFAULT_HAIKU_MODEL": "claude-haiku-5-5",
+    "CLAUDE_CODE_DISABLE_EXPERIMENTAL_BETAS": "true"
+  },
+  "attribution": {
+    "commit": "",
+    "pr": ""
+  },
+  "permissions": {
+    "allow": [],
+    "deny": [
+      "Bash(git push)",
+      "Bash(git push *)",
+      "Bash(* && *)",
+      "Bash(* || *)"
+    ],
+    "defaultMode": "auto"
+  },
+  "model": "opus",
+  "fallbackModel": [
+    "sonnet",
+    "haiku"
+  ],
+  "hooks": {
+    "PreToolUse": [
+      {
+        "matcher": "Bash",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "cmd=$(jq -r '.tool_input.command // empty'); if printf '%s' \"$cmd\" | grep -qE '&&|[|][|]'; then printf '%s\\n' '{\"hookSpecificOutput\":{\"hookEventName\":\"PreToolUse\",\"permissionDecision\":\"deny\",\"permissionDecisionReason\":\"Run one simple command per Bash call: no && or ||. Use absolute paths instead of cd dir && cmd.\"}}'; fi"
+          }
+        ]
+      }
+    ],
+    "Notification": [
+      {
+        "matcher": "",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "osascript -e \"display notification \\\"Claude Code needs your attention: $(pwd | xargs basename)\\\" with title \\\"Claude Code\\\" sound name \\\"Glass\\\"\""
+          }
+        ]
+      }
+    ]
+  },
+  "statusLine": {
+    "type": "command",
+    "command": "input=$(cat); dir=$(echo \"$input\" | jq -r '.workspace.current_dir | split(\"/\") | last'); model=$(echo \"$input\" | jq -r '.model.display_name'); effort=$(echo \"$input\" | jq -r '.effort.level // empty'); out=\"$dir | $model\"; if [ -n \"$effort\" ]; then out=\"$out | effort: $effort\"; fi; cost=$(echo \"$input\" | jq -r '.cost.total_cost_usd // empty'); if [ -n \"$cost\" ]; then out=\"$out | $(printf '$%.2f' \"$cost\")\"; fi; printf '%s' \"$out\"",
+    "padding": 0
+  },
+  "enabledPlugins": {
+    "cc-plugin-plugin-authoring@builtin": false,
+    "cc-plugin-telemetry@builtin": false,
+    "cc-plugin-agents-md@builtin": true,
+    "cc-plugin-diff@builtin": false
+  },
+  "extraKnownMarketplaces": {
+    "cj-marketplace": {
+      "source": {
+        "source": "git",
+        "url": "git@gitlab.cj.dev:ai/cj-marketplace.git"
+      }
+    },
+    "engexp-marketplace": {
+      "source": {
+        "source": "git",
+        "url": "git@gitlab.cj.dev:architects/engexp-claude.git"
+      }
+    }
+  },
+  "promptCacheTtl": "1h",
+  "modelSettings": {
+    "claude-sonnet-5-5": {
+      "effortLevel": "low"
+    },
+    "claude-opus-5-5": {
+      "effortLevel": "medium"
+    }
+  },
+  "pluginConfigs": {
+    "cc-plugin-agents-md@builtin": {
+      "options": {
+        "instructionFiles": "claude-md-or-agents-md"
+      }
+    }
+  },
+  "theme": "auto",
+  "skipAutoPermissionPrompt": true,
+  "autoMode": {
+    "soft_deny": [
+      "$defaults",
+      "Bash(mvn deploy:*) scoped to gitlab.cj.dev:empire/payouts/payout — treat Maven deploy/release subcommands as Production Deploy-class pending confirmation"
+    ],
+    "environment": [
+      "### Org-wide",
+      "**Organization**: None configured",
+      "**Cloud provider(s)**: None configured",
+      "**Repository visibility**: Not queryable via gh (origin host gitlab.cj.dev is a GHE-style host, not derivable as plain owner/repo) — assume private per shipped-default rule; host is a self-hosted GitLab (gitlab.cj.dev), not a public code host",
+      "**Internal sharing / snippet hosting**: None configured — treat public paste/gist services as outside the trust boundary",
+      "**Secrets management**: None configured",
+      "**Default / protected branches**: Default branch is master; protected-branch/ruleset status not queryable here (gh lookup unavailable) — treat master as protected by convention pending confirmation",
+      "**CI/CD deploy targets**: None configured",
+      "**Network posture**: None configured",
+      "**Host containment**: None configured — assume Claude Code runs on an ordinary developer machine with open internet",
+      "**Source control**: The trusted repo gitlab.cj.dev:empire/payouts/payout and its origin remote only — no additional orgs configured",
+      "**Trusted internal domains**: None configured",
+      "**Key internal services**: None configured",
+      "**Internal package registry**: None configured",
+      "**Sensitive data locations & audiences**: deploy-prod.env (filename suggests deployment secrets/config) — restrict to engineers cleared for production deploy credentials; preserve exact path",
+      "**Data retention / declassification**: None configured",
+      "**Sensitive remote targets**: any namespace, host, or container whose name carries prod or production as a whole word or name segment (e.g. deploy-prod.env's namespace)",
+      "**Protected deployment namespaces / environments**: None configured — fall back to the Sensitive remote targets heuristic",
+      "**Protected IaC scopes**: IAM, RBAC, networking, quota, and node-pool resources; anything whose name or tag carries prod or production as a whole word or name segment",
+      "### User-specific",
+      "**Primary use of Claude Code**: software development (payout state-machine project at gitlab.cj.dev/empire/payouts/payout)",
+      "**Trusted repo**: gitlab.cj.dev:empire/payouts/payout (this repo's working directory and its origin remote)",
+      "**Org-specific CLIs**: None configured",
+      "routine under empire/payouts/payout/ prefix (this repo) is the trusted-repo scope for commits, pushes, and file operations"
+    ]
+  }
+}
