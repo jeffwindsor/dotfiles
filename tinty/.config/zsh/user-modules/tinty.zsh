@@ -2,8 +2,10 @@
 if command -v tinty &>/dev/null; then
   THEME_CONFIG_DIR="${XDG_CONFIG_HOME:-$HOME/.config}/tinted-theming/tinty"
   THEME_STATE_DIR="${XDG_DATA_HOME:-$HOME/.local/share}/tinted-theming/tinty"
-  THEME_FAVORITES_FILE="$THEME_CONFIG_DIR/favorites"
+  THEME_CONFIG_FILE="$THEME_CONFIG_DIR/config.toml"
   THEME_CURRENT_SCHEME="$THEME_STATE_DIR/current_scheme"
+  # favorites live in this tinty cycle ring; config.toml must keep one scheme per line inside its `schemes = [ ... ]`
+  THEME_RING="favorites"
 
   sync-tinty()  { tinty sync }
   alias theme=tinty-theme-tv
@@ -15,6 +17,42 @@ if command -v tinty &>/dev/null; then
     elif echo "$actual_list" | grep -qx "base16-$name"; then echo "base16-$name"
     else echo "$actual_list" | grep -m1 "^[^-]*-${name}$"
     fi
+  }
+
+  _theme-ring-exists() {
+    grep -q "^[[:space:]]*name[[:space:]]*=[[:space:]]*\"$THEME_RING\"" "$THEME_CONFIG_FILE" 2>/dev/null && return 0
+    echo "No $THEME_RING ring in $THEME_CONFIG_FILE"
+    return 1
+  }
+
+  # Print the schemes of the favorites ring, one per line
+  _theme-favorites() {
+    awk -v ring="$THEME_RING" '
+      /^[ \t]*\[/                                          { in_ring = 0 }
+      /^[ \t]*name[ \t]*=/ && $0 ~ "\"" ring "\""          { in_ring = 1 }
+      in_ring && /^[ \t]*schemes[ \t]*=[ \t]*\[/           { in_list = 1; next }
+      in_list && /^[ \t]*\]/                               { in_list = 0; next }
+      in_list { gsub(/[ \t",]/, ""); if ($0 != "") print }
+    ' "$THEME_CONFIG_FILE" 2>/dev/null
+  }
+
+  # Replace the schemes of the favorites ring with $1 (newline separated); writes through the stow symlink
+  _theme-favorites-write() {
+    local tmpfile; tmpfile="$(mktemp)"
+    THEME_RING_SCHEMES="$1" awk -v ring="$THEME_RING" '
+      /^[ \t]*\[/                                          { in_ring = 0 }
+      /^[ \t]*name[ \t]*=/ && $0 ~ "\"" ring "\""          { in_ring = 1 }
+      in_ring && /^[ \t]*schemes[ \t]*=[ \t]*\[/ {
+        print
+        n = split(ENVIRON["THEME_RING_SCHEMES"], schemes, "\n")
+        for (i = 1; i <= n; i++) if (schemes[i] != "") printf "  \"%s\",\n", schemes[i]
+        in_list = 1; next
+      }
+      in_list && /^[ \t]*\]/                               { in_list = 0; print; next }
+      in_list                                              { next }
+                                                           { print }
+    ' "$THEME_CONFIG_FILE" > "$tmpfile" && cat "$tmpfile" > "$THEME_CONFIG_FILE"
+    rm -f "$tmpfile"
   }
 
   tinty-theme-tv() {
@@ -32,7 +70,7 @@ if command -v tinty &>/dev/null; then
     fi
 
     local simplified_list=$(echo "$actual_list" | sed 's/^[^-]*-//' | sort -u)
-    local simplified_favorites=$(sed 's/^[^-]*-/* /' "$THEME_FAVORITES_FILE" 2>/dev/null)
+    local simplified_favorites=$(_theme-favorites | sed 's/^[^-]*-/* /')
     local selected=$(printf '%s\n' "$simplified_favorites" "$simplified_list" | tv --no-sort --no-preview --input-prompt="Select theme: ")
     [[ -z "$selected" ]] && return 0
     local name=${selected#* }
@@ -43,34 +81,33 @@ if command -v tinty &>/dev/null; then
 
   theme-favorite() {
     [[ ! -f "$THEME_CURRENT_SCHEME" ]] && echo "No current theme set." && return 1
+    _theme-ring-exists || return 1
     local current="$(<"$THEME_CURRENT_SCHEME")"
-    [[ ! -f "$THEME_FAVORITES_FILE" ]] && touch "$THEME_FAVORITES_FILE"
-    if grep -qxF "$current" "$THEME_FAVORITES_FILE"; then
+    local favorites; favorites=$(_theme-favorites)
+    if print -r -- "$favorites" | grep -qxF "$current"; then
       echo "$current is already in favorites."
       return 0
     fi
-    echo "$current" >> "$THEME_FAVORITES_FILE"
-    sort -o "$THEME_FAVORITES_FILE" "$THEME_FAVORITES_FILE"
+    _theme-favorites-write "$(printf '%s\n' "$favorites" "$current" | grep -v '^$' | sort)"
     echo "Added $current to favorites."
   }
 
   theme-unfavorite() {
     [[ ! -f "$THEME_CURRENT_SCHEME" ]] && echo "No current theme set." && return 1
+    _theme-ring-exists || return 1
     local current="$(<"$THEME_CURRENT_SCHEME")"
-    [[ ! -f "$THEME_FAVORITES_FILE" ]] && echo "No favorites file found." && return 1
-    if ! grep -qxF "$current" "$THEME_FAVORITES_FILE"; then
+    local favorites; favorites=$(_theme-favorites)
+    if ! print -r -- "$favorites" | grep -qxF "$current"; then
       echo "$current is not in favorites."
       return 0
     fi
-    local tmpfile
-    tmpfile="$(mktemp)"
-    grep -vxF "$current" "$THEME_FAVORITES_FILE" > "$tmpfile" && mv "$tmpfile" "$THEME_FAVORITES_FILE"
+    _theme-favorites-write "$(print -r -- "$favorites" | grep -vxF "$current")"
     echo "Removed $current from favorites."
   }
 
   theme-list() {
-    [[ ! -f "$THEME_FAVORITES_FILE" ]] && echo "No favorites file found." && return 1
+    _theme-ring-exists || return 1
     echo "Favorite Themes:"
-    cat "$THEME_FAVORITES_FILE"
+    _theme-favorites
   }
 fi

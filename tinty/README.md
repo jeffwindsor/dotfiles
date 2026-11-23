@@ -163,11 +163,12 @@ Total time: < 200ms. All 6 active items applied without any restarts.
 
 ## Favorites System
 
-**`~/.config/tinted-theming/tinty/favorites`** is a plain text file (one scheme name per line) used by the `theme` FZF picker to offer a curated shortlist before showing all 200+ available schemes. The picker first prompts "Favorites or All?" so you can switch to your most-used themes quickly.
+Favorites are the `favorites` cycle ring in **`~/.config/tinted-theming/tinty/config.toml`** (`[[rings]]` with `name = "favorites"`), which is also the `default-cycle-ring`, so `tinty cycle` steps through them. The `theme` television picker lists them first, marked with `*`, above all available schemes. The shell functions read and rewrite the ring with awk, so keep one scheme per line inside `schemes = [ ... ]`.
 
 Manage favorites with:
-- `theme-favorite` — appends current scheme to favorites (sorted)
-- `theme-unfavorite` — removes current scheme from favorites
+- `theme-favorite` — adds the current scheme to the ring (sorted)
+- `theme-unfavorite` — removes the current scheme from the ring
+- `tinty cycle` — applies the next favorite
 
 ---
 
