@@ -1,5 +1,5 @@
 return {
-	{ "LazyVim/LazyVim", opts = { colorscheme = "tender" } },
+	{ "LazyVim/LazyVim", opts = { colorscheme = "duskfox" } },
 	{ "EdenEast/nightfox.nvim", opts = { options = { dim_inactive = true } } },
 	{ "rebelot/kanagawa.nvim", opts = { theme = "wave" } },
 	{ "savq/melange-nvim" },
