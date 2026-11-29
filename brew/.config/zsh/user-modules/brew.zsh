@@ -74,10 +74,15 @@ brew-diff() {
 }
 
 # Brew sync - update and install from Brewfile
-sync-brew() {
-  brew upgrade --yes 
-  brew bundle install --file="${HOME}/Brewfile"
-  brew cleanup --prune=all
+sync-brew () {
+    local stamp="$HOME/.brew-last-upgrade"
+    if [[ ! -f "$stamp" ]] || (( $(date +%s) - $(stat -f %m "$stamp") > 86400 )); then
+        brew update
+        brew upgrade --yes
+        touch "$stamp"
+    fi
+    brew bundle install --file="${HOME}/Brewfile"
+    brew cleanup --prune=all
 }
 
 # ═══════════════════════════════════════════════════
