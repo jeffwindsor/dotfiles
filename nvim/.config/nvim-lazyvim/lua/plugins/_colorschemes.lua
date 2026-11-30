@@ -5,7 +5,6 @@ return {
 	{ "savq/melange-nvim" },
 	{ "sainnhe/everforest" },
 	{ "navarasu/onedark.nvim" },
-	{ "jacoborus/tender.vim" },
 }
 
 -- previously interesting colroschemes
