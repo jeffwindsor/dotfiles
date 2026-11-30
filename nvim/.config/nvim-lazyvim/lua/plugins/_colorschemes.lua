@@ -5,6 +5,7 @@ return {
 	{ "savq/melange-nvim" },
 	{ "sainnhe/everforest" },
 	{ "navarasu/onedark.nvim" },
+	{ dir = "~/Source/github.com/jeffwindsor/tender.nvim", name = "tender.nvim" },
 }
 
 -- previously interesting colroschemes
