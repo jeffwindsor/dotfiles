@@ -60,7 +60,8 @@ if command -v tinty &>/dev/null; then
     # validate tinty is installed
     [[ ! -d "$THEME_STATE_DIR" ]] && echo "$THEME_STATE_DIR does not exist. Run tinty sync." && return 1
 
-    local actual_list; actual_list=$(tinty list)
+    # plain `tinty list` omits custom schemes
+    local actual_list; actual_list=$(tinty list; tinty list --custom-schemes)
 
     # look up the theme name resolving names without base prefix
     if [[ -n "$1" ]]; then
