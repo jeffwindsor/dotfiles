@@ -12,28 +12,20 @@ alias ...='cd ../..'
 alias ....='cd ../../..'
 alias .....='cd ../../../..'
 alias c='clear'
-alias cc='cdl $HOME false'
 alias l='clear && lsd --git'
 alias la='clear && lsd -A --git'
 alias ll='lsd -l --git'
 alias lla='lsd -lA --git'
-alias config='cdl $XDG_CONFIG_HOME'
+alias config='cd $XDG_CONFIG_HOME'
 alias tree='lsd --tree --git'
 alias treea='lsd --tree --all --git'
 
 # DIRECTORY SHORTCUTS
-alias src='cdl $SOURCE'
-alias hub='cdl $SOURCE_GITHUB'
-alias lab='cdl $SOURCE_GITCJ'
-alias empire='cdl $SOURCE_GITCJ/empire'
-alias jeff='cdl $SOURCE_JEFF'
-
-# Change directory with clear and list
-cdl() {
-  cd "$1"
-  clear
-  lsd -A
-}
+alias src='cd $SOURCE'
+alias hub='cd $SOURCE_GITHUB'
+alias lab='cd $SOURCE_GITCJ'
+alias empire='cd $SOURCE_GITCJ/empire'
+alias jeff='cd $SOURCE_JEFF'
 
 # Measure Zsh startup time
 zsh-load-time() {

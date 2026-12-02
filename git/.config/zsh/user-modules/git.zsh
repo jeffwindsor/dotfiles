@@ -189,7 +189,7 @@ alias gd='git-diff'
 alias gl='git-log'
 alias gr='git-reflog'
 
-alias s='cdl $SOURCE'
+alias s='cd $SOURCE'
 alias ss='git-goto-repo lsd -A'
 alias srcs='git-goto-repo lsd -A'
 alias srcsz='git-goto-repo zed .'

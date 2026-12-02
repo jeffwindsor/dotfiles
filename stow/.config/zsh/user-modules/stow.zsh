@@ -83,7 +83,7 @@ manual-sync-dots() {
   print_info "$* -> synced"
 }
 
-alias d='cdl $DOTFILES'
+alias d='cd $DOTFILES'
 alias de='cd $DOTFILES && nvim .'
 alias dv='zed $DOTFILES'
 alias dg='lazygit --path $DOTFILES'
