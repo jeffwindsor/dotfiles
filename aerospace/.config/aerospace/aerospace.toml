@@ -5,6 +5,7 @@ default-root-container-orientation = 'auto'
 
 [workspace-to-monitor-force-assignment]
 # spec workspaces
+'a' = 'secondary' # ai guis 
 'c' = 'secondary' # calendar
 's' = 'secondary' # slack
 'm' = 'secondary' # messages
@@ -51,6 +52,8 @@ alt-ctrl-enter = 'exec-and-forget open -n /Applications/kitty.app'
 alt-ctrl-shift-enter = 'exec-and-forget open -n /Applications/Zen.app/'
 
 # Workspaces
+alt-a = 'workspace a'   # Ai GUIs
+alt-shift-a = ['move-node-to-workspace a', 'workspace a']
 alt-c = 'workspace c'   # Calendar
 alt-shift-c = ['move-node-to-workspace c', 'workspace c']
 alt-s = 'workspace s'   # slacK
