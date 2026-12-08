@@ -26,6 +26,15 @@ docker/.docker/config.json
 /brew/.config/homebrew/trust.json
 /brew/.config/homebrew/trust.json.lock
 /.claude
+
+# claude - runtime data in host folders (history, transcripts, caches); keep only config
+/*/.claude/*
+!/*/.claude/settings.json
+!/*/.claude/CLAUDE.md
+!/*/.claude/hooks/
+!/*/.claude/skills/
+!/*/.claude/agents/
+!/*/.claude/commands/
 /docs/superpowers
 
 # pi - credentials written on login
