@@ -5,7 +5,7 @@ default-root-container-orientation = 'auto'
 
 [workspace-to-monitor-force-assignment]
 # spec workspaces
-'a' = 'secondary' # ai guis 
+# 'a' = 'secondary' # ai guis 
 'c' = 'secondary' # calendar
 's' = 'secondary' # slack
 'm' = 'secondary' # messages
