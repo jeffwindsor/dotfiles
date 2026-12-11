@@ -1,0 +1,1 @@
+/Users/jefwinds/.local/share/tinted-theming/tinty/artifacts/shell-scripts-file.sh
