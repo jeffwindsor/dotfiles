@@ -100,14 +100,14 @@ alt-rightSquareBracket = 'workspace next --wrap-around'
 alt-w = 'close'
 
 # move workspace to monitor
-alt-ctrl-cmd-right = 'move-workspace-to-monitor next --wrap-around'
-alt-ctrl-cmd-left = 'move-workspace-to-monitor prev --wrap-around'
+alt-shift-cmd-right = 'move-workspace-to-monitor next --wrap-around'
+alt-shift-cmd-left = 'move-workspace-to-monitor prev --wrap-around'
 
 # move window focus
-alt-left = 'focus left'
-alt-down = 'focus down'
-alt-up = 'focus up'
-alt-right = 'focus right'
+alt-left = 'focus left --wrap-around'
+alt-down = 'focus down --wrap-around'
+alt-up = 'focus up --wrap-around'
+alt-right = 'focus right --wrap-around'
 alt-f = 'fullscreen'
 
 # moves the container of the focused window in a <direction> in the tree 
@@ -115,12 +115,6 @@ alt-shift-left = 'move left'
 alt-shift-down = 'move down'
 alt-shift-up = 'move up'
 alt-shift-right = 'move right'
-
-# puts the window in the container to the <direction>
-alt-shift-cmd-left = 'join-with left'
-alt-shift-cmd-down = 'join-with down'
-alt-shift-cmd-up = 'join-with up'
-alt-shift-cmd-right = 'join-with right'
 
 # size
 alt-shift-minus = 'resize smart -50'
