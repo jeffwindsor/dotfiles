@@ -3,6 +3,7 @@ idiomatic_version_file_enable_tools = []
 
 [tools]
 aws-cli = { version = "2.34.44", symlink_bins = "true" }
+java = "17.0.21.1+2"
 lean = "4.36.0"
 lua = "latest"
 node = "lts"
