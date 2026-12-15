@@ -46,3 +46,13 @@ pi/.pi/agent/auth.json
 
 # disabled/parked configs
 *.off
+
+# tinty - keep only custom-schemes under .local; everything else is machine-local runtime state
+/tinty/.local/*
+!/tinty/.local/share/
+/tinty/.local/share/*
+!/tinty/.local/share/tinted-theming/
+/tinty/.local/share/tinted-theming/*
+!/tinty/.local/share/tinted-theming/tinty/
+/tinty/.local/share/tinted-theming/tinty/*
+!/tinty/.local/share/tinted-theming/tinty/custom-schemes/

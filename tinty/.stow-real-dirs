@@ -1,0 +1,2 @@
+# Real folders in $HOME; only custom-schemes is linked inside, tinty runtime data stays local
+.local/share/tinted-theming/tinty
