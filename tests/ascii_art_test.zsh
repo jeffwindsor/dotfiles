@@ -41,8 +41,26 @@ check "rainbow bands use the next colors, wrapping the palette" \
   $'\n'"${cyan}A${red}B${green}C${reset}"$'\n\n.' \
   "$(run rainbow 'A{2}B{3}C')"
 
+blue=$'\e[94m' magenta=$'\e[95m'
+
+check "color name overrides the random color" \
+  $'\n'"${red}A${red}B${reset}"$'\n\n.' \
+  "$(run red 'A{2}B')"
+
+check "rainbow with a color starts the bands there, either order" \
+  $'\n'"${blue}A${magenta}B${cyan}C${reset}"$'\n\n.' \
+  "$(run 'blue rainbow' 'A{2}B{3}C')"
+
+check "unknown option errors and prints nothing" \
+  "unknown option 'purple', use: rainbow red green yellow blue magenta cyan"$'\n|1' \
+  "$(_art_print purple 'A' 2>&1; print -n "|$?")"
+
 check "art glyphs pass through unchanged" \
   $'\n'"${cyan} ░▒▓█ ─│┌┐ ${reset}"$'\n\n.' \
   "$(run "" ' ░▒▓█ ─│┌┐ ')"
+
+check "art names list art functions, not helpers or the picker" \
+  "1 0 0" \
+  "${+_art_names[(r)atari]} ${+_art_names[(r)_art_print]} ${+_art_names[(r)ascii]}"
 
 exit $failed
