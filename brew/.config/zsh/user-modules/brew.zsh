@@ -5,111 +5,126 @@
 # FUNCTIONS
 # ═══════════════════════════════════════════════════
 
-# List installed packages
-brew-list() {
-  print_section "Brew Formulae"
-  brew leaves | sort
-  echo ""
-  print_section "Brew Casks"
-  brew list --cask | sort
-  echo ""
-  print_section "Mise Installed"
-  mise ls | tail -n +2 | awk 'NF'
+# Both Brewfiles are linked by sync-dots: ~/Brewfile (this machine) and ~/.Brewfile.shared
+_brew-files-exist() {
+  local file
+  for file in "$HOME/Brewfile" "$HOME/.Brewfile.shared"; do
+    if [[ ! -f "$file" ]]; then
+      print_error "Brewfile not found at: $file (run sync-dots first)"
+      return 1
+    fi
+  done
 }
 
-# Brew diff - compare installed vs Brewfile
-brew-diff() {
-  local brewfile_path="${1:-$HOME/Brewfile}"
+# Short names (tap prefix dropped) of one kind (formula|cask) listed in a Brewfile.
+# brew evaluates the file, so included files (e.g. ~/.Brewfile.shared) count.
+_brew-bundled() {
+  brew bundle list --file="$1" --"$2" | sed 's|.*/||'
+}
 
-  if [[ ! -f "$brewfile_path" ]]; then
-    print_error "Brewfile not found at: $brewfile_path, skipping auto install of packages"
-    return 1
-  fi
+# brew-list entries are "name color" (formulae blue, casks green), so sorting
+# the entries sorts formulae and casks together by name
 
-  # Let brew evaluate the Brewfile so included files (e.g. ~/.Brewfile.shared) count.
-  # Keep only the last component of tap paths (tinted-theming/tinted/tinty -> tinty).
-  local formulae_bundled=($(brew bundle list --file="$brewfile_path" --formula | sed 's|.*/||' | sort))
-  local casks_bundled=($(brew bundle list --file="$brewfile_path" --cask | sed 's|.*/||' | sort))
+# Print text in a color, padded with spaces to a width (no newline)
+#   _brew-pad <text> <color> <width>
+_brew-pad() {
+  print -n -- "$(_colorize "$1" "$2")"
+  printf '%*s' $(( $3 - ${#1} )) ''
+}
 
-  # Get installed packages
-  local formulae_installed=($(brew leaves | sort))
-  local casks_installed=($(brew list --cask | sort))
+# Print two groups side by side, each sorted a-z
+#   _brew-list-columns <left title> <right title> <left count> <left entries...> <right entries...>
+_brew-list-columns() {
+  local ltitle="$1" rtitle="$2" nl="$3"; shift 3
+  local -a left=("${@[1,nl]}") right=("${@[nl+1,-1]}")
+  left=(${(oi)left}) right=(${(oi)right})
 
-  # Function to show differences
-  show_diff() {
-    local title="$1"
-    local installed_count="$2"
-    shift 2
+  # left column is as wide as its title or longest name, plus a gap
+  local width=${#ltitle} entry name
+  for entry in $left; do
+    name="  ${entry% *}"
+    (( ${#name} > width )) && width=${#name}
+  done
+  (( width += 4 ))
 
-    # First installed_count items are installed packages
-    local -a inst=("${@:1:$installed_count}")
-    # Remaining items are bundled packages
-    local -a bund=("${@:$((installed_count + 1))}")
+  print
+  _brew-pad "$ltitle" cyan $width; _colorize "$rtitle" cyan
+  local i rows=$(( ${#left} > ${#right} ? ${#left} : ${#right} ))
+  for (( i = 1; i <= rows; i++ )); do
+    _brew-pad "  ${left[i]% *}" "${left[i]##* }" $width
+    _colorize "  ${right[i]% *}" "${right[i]##* }"
+  done
+}
 
-    # Find extras (installed but not in Brewfile)
-    local -a extra=()
-    for pkg in "${inst[@]}"; do
-      local pkg_name="${pkg##*/}"
-      if [[ ! " ${bund[@]} " =~ " ${pkg_name} " ]]; then
-        extra+=("$pkg")
-      fi
-    done
+# Print one group as a single sorted list
+#   _brew-list-group <title> <entries...>
+_brew-list-group() {
+  local title="$1"; shift
+  (( $# )) || return 0
+  print_section "$title ($#)"
+  local entry
+  for entry in ${(oi)@}; do _colorize "  ${entry% *}" "${entry##* }"; done
+}
 
-    print_info "${title}:"
-    if [[ ${#extra[@]} -eq 0 ]]; then
-      print_muted "  (none)"
-    else
-      for pkg in "${extra[@]}"; do
-        print_warning "  $(brew desc "$pkg" 2>/dev/null || echo "$pkg")"
-      done
-    fi
+# List packages grouped by the Brewfile they come from
+brew-list() {
+  _brew-files-exist || return 1
+  local machine_file="$HOME/Brewfile" shared_file="$HOME/.Brewfile.shared"
 
-    echo "  Installed: ${#inst[@]}"
-    echo "  Bundled:   ${#bund[@]}"
-    echo "  Extra:     ${#extra[@]}"
-    echo ""
-  }
+  # installed: every formula (dependencies too, so a listed formula that is also
+  # a dependency isn't "missing"); leaves are the ones installed on purpose
+  local -a installed_f=(${(f)"$(brew list --formula)"})
+  local -a leaves=(${${(f)"$(brew leaves)"}##*/})
+  local -a installed_c=(${(f)"$(brew list --cask)"})
 
-  show_diff "Formulae" "${#formulae_installed[@]}" "${formulae_installed[@]}" "${formulae_bundled[@]}"
-  show_diff "Casks" "${#casks_installed[@]}" "${casks_installed[@]}" "${casks_bundled[@]}"
+  # listed: ~/Brewfile includes the shared file, so machine-only = all - shared
+  local -a shared_f=($(_brew-bundled "$shared_file" formula))
+  local -a shared_c=($(_brew-bundled "$shared_file" cask))
+  local -a listed_f=($(_brew-bundled "$machine_file" formula))
+  local -a listed_c=($(_brew-bundled "$machine_file" cask))
+  local -a machine_f=(${listed_f:|shared_f}) machine_c=(${listed_c:|shared_c})
+
+  local -a f c shared machine
+  print -- "$(_colorize formulae blue)  $(_colorize casks green)"
+
+  f=(${shared_f:*installed_f}) c=(${shared_c:*installed_c})
+  shared=(${^f}" blue" ${^c}" green")
+  f=(${machine_f:*installed_f}) c=(${machine_c:*installed_c})
+  machine=(${^f}" blue" ${^c}" green")
+  _brew-list-columns "Shared (${#shared})" \
+    "Machine · ${${machine_file:A}:h:t} (${#machine})" ${#shared} $shared $machine
+
+  f=(${leaves:|listed_f}) c=(${installed_c:|listed_c})
+  _brew-list-group "Unlisted · installed, in no Brewfile (ba to adopt)" ${^f}" blue" ${^c}" green"
+
+  f=(${listed_f:|installed_f}) c=(${listed_c:|installed_c})
+  _brew-list-group "Missing · in a Brewfile, not installed" ${^f}" blue" ${^c}" green"
+
+  print_section "Mise"
+  mise ls | tail -n +2 | awk 'NF'
 }
 
 # Installed but not in the Brewfile, one per line as "brew <name>" or "cask <name>"
 _brew-extras() {
   local brewfile="$1" name
-  local -A bundled_formulae bundled_casks
+  local -a formulae=($(_brew-bundled "$brewfile" formula))
+  local -a casks=($(_brew-bundled "$brewfile" cask))
 
-  # brew evaluates the Brewfile, so included files count; compare on the short
-  # name since `brew leaves` and the Brewfile may differ on tap prefixes
-  for name in $(brew bundle list --file="$brewfile" --formula); do
-    bundled_formulae[${name##*/}]=1
+  # compare on the short name; print the full name so tapped formulae keep their tap
+  for name in ${(f)"$(brew leaves)"}; do
+    (( ${formulae[(Ie)${name##*/}]} )) || print -r -- "brew $name"
   done
-  for name in $(brew bundle list --file="$brewfile" --cask); do
-    bundled_casks[${name##*/}]=1
-  done
-
-  for name in $(brew leaves); do
-    (( ${+bundled_formulae[${name##*/}]} )) || print -r -- "brew $name"
-  done
-  for name in $(brew list --cask); do
-    (( ${+bundled_casks[${name##*/}]} )) || print -r -- "cask $name"
+  for name in ${(f)"$(brew list --cask)"}; do
+    (( ${casks[(Ie)$name]} )) || print -r -- "cask $name"
   done
 }
 
 # Brew adopt - pick installed packages missing from the Brewfiles and add them
 # to the shared list (every machine) or this machine's list
 brew-adopt() {
-  local machine_file="$HOME/Brewfile" shared_file="$HOME/.Brewfile.shared"
-  local file
-  for file in "$machine_file" "$shared_file"; do
-    if [[ ! -f "$file" ]]; then
-      print_error "Brewfile not found at: $file (run sync-dots first)"
-      return 1
-    fi
-  done
+  _brew-files-exist || return 1
   # resolve the stow symlinks so we edit the files in the dotfiles repo
-  machine_file="${machine_file:A}"
-  shared_file="${shared_file:A}"
+  local machine_file="${${:-$HOME/Brewfile}:A}" shared_file="${${:-$HOME/.Brewfile.shared}:A}"
 
   print_muted "Finding packages missing from the Brewfiles..."
   local extras="$(_brew-extras "$HOME/Brewfile")"
@@ -144,6 +159,79 @@ brew-adopt() {
   print_info "to ${target/#$HOME/~}"
 }
 
+# Brew drop - the reverse of brew-adopt: pick packages from the shared or this
+# machine's Brewfile, remove their lines, then optionally uninstall them
+brew-drop() {
+  _brew-files-exist || return 1
+  # resolve the stow symlinks so we edit the files in the dotfiles repo
+  local machine_file="${${:-$HOME/Brewfile}:A}" shared_file="${${:-$HOME/.Brewfile.shared}:A}"
+
+  # full names (tap prefix kept) so they match the Brewfile lines;
+  # ~/Brewfile includes the shared file, so machine-only = all - shared
+  local -a shared_f=(${(f)"$(brew bundle list --file="$shared_file" --formula)"})
+  local -a shared_c=(${(f)"$(brew bundle list --file="$shared_file" --cask)"})
+  local -a all_f=(${(f)"$(brew bundle list --file="$HOME/Brewfile" --formula)"})
+  local -a all_c=(${(f)"$(brew bundle list --file="$HOME/Brewfile" --cask)"})
+
+  local -a entries=()
+  local name
+  for name in $shared_f; do entries+=("shared   brew $name"); done
+  for name in $shared_c; do entries+=("shared   cask $name"); done
+  for name in ${all_f:|shared_f}; do entries+=("machine  brew $name"); done
+  for name in ${all_c:|shared_c}; do entries+=("machine  cask $name"); done
+
+  local -a picked
+  picked=("${(@f)$(print -rl -- $entries | tv \
+    --input-header 'Remove from Brewfile: TAB to select several, ENTER to confirm' \
+    --preview-command 'echo {} | tr -s " " | cut -d" " -f3 | xargs brew info')}")
+  picked=("${(@)picked:#}")  # drop empty lines (nothing picked / cancelled)
+  (( ${#picked} )) || return 0
+
+  local entry file kind line
+  local -a words kept dropped_f dropped_c
+  for entry in "${picked[@]}"; do
+    words=(${=entry})  # source kind name
+    kind="$words[2]" name="$words[3]"
+    case "$words[1]" in
+      shared) file="$shared_file" ;;
+      *)      file="$machine_file" ;;
+    esac
+
+    # keep every line except `kind "name"` (with or without options after it)
+    kept=()
+    for line in "${(@f)$(<"$file")}"; do
+      [[ "$line" == ${kind}\ \"${(b)name}\"(|,*|\ *) ]] || kept+=("$line")
+    done
+    print -rl -- "${kept[@]}" > "$file"
+    print_success "  removed $kind \"$name\" from ${file/#$HOME/~}"
+
+    case "$kind" in
+      brew) dropped_f+=("$name") ;;
+      cask) dropped_c+=("$name") ;;
+    esac
+  done
+
+  # offer to uninstall only what is installed and no longer in any Brewfile
+  local -a installed_f=(${(f)"$(brew list --formula)"}) installed_c=(${(f)"$(brew list --cask)"})
+  local -a listed_f=($(_brew-bundled "$HOME/Brewfile" formula))
+  local -a listed_c=($(_brew-bundled "$HOME/Brewfile" cask))
+  local -a uninstall_f=() uninstall_c=(${${dropped_c:*installed_c}:|listed_c})
+  for name in $dropped_f; do
+    (( ${installed_f[(Ie)${name##*/}]} )) || continue
+    (( ${listed_f[(Ie)${name##*/}]} )) && continue
+    uninstall_f+=("$name")
+  done
+  local count=$(( ${#uninstall_f} + ${#uninstall_c} ))
+  (( count )) || return 0
+
+  local answer="$(printf '%s\n' "keep installed" "uninstall ${count} package(s)" \
+    | tv --no-preview --input-header "Also uninstall: ${uninstall_f[*]} ${uninstall_c[*]}?")"
+  [[ "$answer" == uninstall* ]] || return 0
+  (( ${#uninstall_f} )) && brew uninstall --formula "${uninstall_f[@]}"
+  (( ${#uninstall_c} )) && brew uninstall --cask "${uninstall_c[@]}"
+  return 0
+}
+
 # Brew sync - update and install from Brewfile
 sync-brew () {
     local stamp="$HOME/.brew-last-upgrade"
@@ -166,5 +254,6 @@ alias bs='brew search'
 alias bsd='brew search --desc'
 alias bl='brew-list'
 alias ba='brew-adopt'
+alias bd='brew-drop'
 
 
