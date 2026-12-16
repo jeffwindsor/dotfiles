@@ -1,28 +1,7 @@
-tap "nikitabobko/tap"
-tap "tinted-theming/tinted"
-brew "bash"
-brew "bat"
-brew "fd"
-brew "git"
-brew "lazygit"
-brew "lsd"
-brew "mise"
-brew "neovim"
-brew "ripgrep"
-brew "starship"
-brew "stow"
-brew "television"
-brew "tinted-theming/tinted/tinty"
-brew "tree-sitter-cli"
-brew "yazi"
-brew "zsh"
-cask "aerospace"
-cask "brave-browser"
-cask "font-jetbrains-mono-nerd-font"
-cask "kitty"
-cask "raycast"
+# shared packages (brew/.Brewfile.shared)
+instance_eval File.read(File.expand_path("~/.Brewfile.shared"))
+
 cask "zed"
-cask "balenaetcher"
 
 # cj
 cask "alacritty"
