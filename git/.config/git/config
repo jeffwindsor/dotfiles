@@ -32,3 +32,5 @@
 
 [safe]
 	directory = /workspace
+[fetch]
+	prune = true
