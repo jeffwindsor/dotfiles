@@ -36,7 +36,8 @@ supported-systems = ["base16", "base24"]
 path = "https://github.com/tinted-theming/tinted-shell"
 name = "shell"
 themes-dir = "scripts"
-hook = ". %f && bash ~/.config/tinted-theming/tinty/hooks/lsd-colors.sh && bash ~/.config/tinted-theming/tinty/hooks/yazi-flavor.sh"
+hook = ". %f && bash ~/.config/tinted-theming/tinty/hooks/lsd-colors.sh && bash ~/.config/tinted-theming/tinty/hooks/yazi-flavor.sh && bash ~/.config/tinted-theming/tinty/hooks/herdr-app-theme.sh"
+supported-systems = ["base16", "base24"]
 
 # -- Editors (Zed: settings.json points light and dark at "Tinted Theming")
 [[items]]

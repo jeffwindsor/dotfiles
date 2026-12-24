@@ -1,0 +1,29 @@
+[metadata]
+name = "herdr-agents"
+description = "Herdr agent sessions, most urgent first, with a live peek at their output"
+requirements = ["herdr", "jq"]
+
+[source]
+# pane_id <TAB> state <TAB> workspace/tab <TAB> title   — sorted blocked > done > working > idle
+command = '''jq -rn \
+  --argjson a "$(herdr agent list)" \
+  --argjson w "$(herdr workspace list)" '
+  ($w.result.workspaces | map({(.workspace_id): .label}) | add) as $ws
+  | {blocked:0, done:1, working:2, idle:3, unknown:4} as $rank
+  | {blocked:"\u001b[31m● blocked\u001b[39m", done:"\u001b[32m✓ done   \u001b[39m",
+     working:"\u001b[33m◐ working\u001b[39m", idle:"\u001b[2m○ idle   \u001b[22m",
+     unknown:"\u001b[2m? unknown\u001b[22m"} as $badge
+  | $a.result.agents
+  | sort_by($rank[.agent_status] // 9)[]
+  | [.pane_id, ($badge[.agent_status] // .agent_status),
+     "\u001b[36m\($ws[.workspace_id] // .workspace_id)\u001b[39m",
+     (.terminal_title_stripped // .agent)] | join("\t")' '''
+ansi = true
+output = "{strip_ansi|split:\t:0}"
+
+[ui]
+layout = "portrait"
+preview_panel = { header = '{strip_ansi|split:\t:3}' }
+
+[preview]
+command = "herdr agent read {strip_ansi|split:\t:0} --source recent-unwrapped --lines 120"
