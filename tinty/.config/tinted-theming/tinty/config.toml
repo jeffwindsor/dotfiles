@@ -38,6 +38,14 @@ name = "shell"
 themes-dir = "scripts"
 hook = ". %f && bash ~/.config/tinted-theming/tinty/hooks/lsd-colors.sh && bash ~/.config/tinted-theming/tinty/hooks/yazi-flavor.sh"
 
+# -- Editors (Zed: settings.json points light and dark at "Tinted Theming")
+[[items]]
+path = "https://github.com/tinted-theming/tinted-zed"
+name = "zed"
+themes-dir = "themes"
+hook = "bash ~/.config/tinted-theming/tinty/hooks/zed-theme.sh %f"
+supported-systems = ["base16", "base24"]
+
 
 # -- not used
 
